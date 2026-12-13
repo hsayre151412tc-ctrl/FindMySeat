@@ -6,10 +6,10 @@ root.title("FindMySeat")
 root.geometry("900x600")
 root.configure(bg="#F3F5F9")
 
-title = tk.Label(root, text= "FindMySeat", font= ("Arial", 32, "bold"), bg="#F3F5F9", fg="#1E3557")
+title = tk.Label(root, text= "FindMySeat", font= ("Times New Roman", 32, "bold"), bg="#F3F5F9", fg="#1E3557")
 title.pack(pady=(120, 10))
 
-subtitle = tk.Label(root, text="Classroom Seat Reservation System", font=("Arial", 16), bg="#F3F5F9", fg="#555555")
+subtitle = tk.Label(root, text="Classroom Seat Reservation System", font=("Times New Roman", 16), bg="#F3F5F9", fg="#555555")
 subtitle.pack(pady=10)
 
 def get_started():

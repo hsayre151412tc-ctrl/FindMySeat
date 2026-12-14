@@ -1,11 +1,13 @@
 
 import tkinter as tk
 from tkinter import messagebox
+from database import initialize_database, register_user
 
 
 
 def open_register(parent):
     parent.withdraw()
+    initialize_database()
 
     register_window = tk.Toplevel(parent)
     register_window.title("FindMySeat - Registration")
@@ -91,36 +93,48 @@ def open_register(parent):
         show="*"
     )
     confirm_entry.pack(ipady=5)
-
     def register():
         name = name_entry.get().strip()
         email = email_entry.get().strip()
         password = password_entry.get()
         confirm = confirm_entry.get()
+        
 
         if not name or not email or not password or not confirm:
             messagebox.showwarning(
                 "Missing Information",
                 "Please complete all fields."
             )
+
         elif "@" not in email:
             messagebox.showwarning(
                 "Invalid Email",
                 "Please enter a valid email address."
             )
+
         elif password != confirm:
             messagebox.showerror(
                 "Password Error",
                 "Passwords do not match."
             )
-        else:
-            messagebox.showinfo(
-                "Registration",
-                "Registration form completed!"
-            )
-            register_window.destroy()
-            parent.deiconify()
 
+        else:
+            success, message = register_user(
+                name, email, password
+            )
+
+            if success:
+                messagebox.showinfo(
+                    "Registration Successful",
+                    message + "\nPlease log in."
+                )
+                register_window.destroy()
+                parent.deiconify()
+            else:
+                messagebox.showerror(
+                    "Registration Failed",
+                    message
+                )
     tk.Button(
         register_window,
         text="REGISTER",

@@ -1,6 +1,7 @@
 
 import tkinter as tk
 from tkinter import messagebox
+from register import open_register
 
 def open_login(root):
     root.withdraw()
@@ -86,6 +87,17 @@ def open_login(root):
         height=2,
         command=login
     ).pack(pady=30)
+
+    tk.Button(
+        login_window,
+        text="CREATE AN ACCOUNT",
+        font=("Times New Roman", 11, "bold"),
+        bg="#F3F5F9",
+        fg="#1E3557",
+        width=25,
+        command=lambda: 
+        open_register(login_window)
+    ).pack(pady=10)
 
     tk.Button(
         login_window,

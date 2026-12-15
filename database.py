@@ -11,7 +11,7 @@ DATABASE = os.path.join(
 
 
 def initialize_database():
-    connection = sqlite3.connect(DATABASE)
+    connection = sqlite3.connect(DATABASE, timeout=10)
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -23,6 +23,44 @@ def initialize_database():
             salt TEXT NOT NULL
         )
     """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS seats (
+            seat_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            seat_number TEXT NOT NULL UNIQUE,
+            row_label TEXT NOT NULL,
+            column_number INTEGER NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reservations (
+            reservation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            seat_id INTEGER NOT NULL,
+            reservation_date TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Reserved',
+            FOREIGN KEY (user_id) REFERENCES users(user_id),
+            FOREIGN KEY (seat_id) REFERENCES seats(seat_id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        unique_active_seat_reservation
+        ON reservations (seat_id, reservation_date)
+        WHERE status = 'Reserved'
+    """)
+
+    for row in ["A", "B", "C", "D", "E"]:
+        for col in range(1, 11):
+            seat_number = f"{row}{column}"
+
+            cursor.execute("""
+            INSERT OR IGNORE INTO seats
+            (seat_number, row_label, column_number)
+            VALUES (?,?,?)
+            """, (seat_number, row, column))
 
     connection.commit()
     connection.close()

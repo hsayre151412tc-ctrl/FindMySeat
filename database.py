@@ -85,3 +85,21 @@ def verify_login(email, password):
     ).hex()
 
     return secrets.compare_digest(stored_hash, entered_hash)
+
+def get_user_name(email):
+    connection = sqlite3.connect(DATABASE, timeout=10)
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT full_name FROM users WHERE email = ?",
+        (email,)
+    )
+
+    user = cursor.fetchone()
+    connection.close()
+
+    if user:
+        return user[0]
+
+    return None
+

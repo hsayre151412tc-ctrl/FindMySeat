@@ -2,7 +2,9 @@
 import tkinter as tk
 from tkinter import messagebox
 from register import open_register
-from database import verify_login
+from database import verify_login, get_user_name
+from dashboard import open_dashboard
+
 
 def open_login(root):
     root.withdraw()
@@ -64,27 +66,30 @@ def open_login(root):
     password_entry.pack(ipady=7)
 
     def login():
-        print("LOGIN BUTTON CLICKED")
         email = email_entry.get().strip()
         password = password_entry.get()
-
+        
         if not email or not password:
             messagebox.showwarning(
                 "Missing Information",
-                "Please enter your email and password."
+                "Please enter both email and password."
             )
-
         elif verify_login(email, password):
+            full_name = get_user_name(email)
+           
             messagebox.showinfo(
                 "Login Successful",
                 "Welcome to FindMySeat!"
             )
-
+            login_window.destroy()
+            open_dashboard(root, full_name)
+            
         else:
             messagebox.showerror(
                 "Login Failed",
-                "Invalid email or password."
+                "Invalid email or password. Please try again."
             )
+           
     tk.Button(
         login_window,
         text="LOGIN",

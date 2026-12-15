@@ -1,8 +1,7 @@
-
 import tkinter as tk
 from tkinter import messagebox
 from database import initialize_database, register_user
-
+from ui import COLORS, FONT, style_button, style_entry
 
 
 def open_register(parent):
@@ -10,147 +9,80 @@ def open_register(parent):
     initialize_database()
 
     register_window = tk.Toplevel(parent)
-    register_window.title("FindMySeat - Registration")
-    register_window.geometry("900x600")
-    register_window.configure(bg="#F3F5F9")
+    register_window.title("FindMySeat | Create Account")
+    register_window.geometry("900x680")
+    register_window.resizable(False, False)
+    register_window.configure(bg=COLORS["background"])
 
     def go_back():
         register_window.destroy()
         parent.deiconify()
 
-    title = tk.Label(
-        register_window,
-        text="FindMySeat",
-        font=("Times New Roman", 28, "bold"),
-        bg="#F3F5F9",
-        fg="#1E3557"
-    )
-    title.pack(pady=(40, 5))
+    register_window.protocol("WM_DELETE_WINDOW", go_back)
+    tk.Frame(register_window, bg=COLORS["navy"], height=12).pack(fill="x")
 
-    subtitle = tk.Label(
-        register_window,
-        text="Register to start reserving your classroom seat",
-        font=("Times New Roman", 14),
-        bg="#F3F5F9",
-        fg="#555555"
-    )
-    subtitle.pack(pady=5)
+    card = tk.Frame(register_window, bg=COLORS["surface"],
+                    highlightthickness=1, highlightbackground=COLORS["border"])
+    card.place(relx=0.5, rely=0.52, anchor="center", width=510, height=610)
 
-    tk.Label(
-        register_window,
-        text="Full Name",
-        bg="#F3F5F9",
-        font=("Times New Roman", 12)
-    ).pack(pady=(20, 5))
+    tk.Label(card, text="GET STARTED", font=(FONT, 11, "bold"),
+             bg=COLORS["surface"], fg=COLORS["teal"]).pack(pady=(25, 7))
+    tk.Label(card, text="Create your account", font=(FONT, 22, "bold"),
+             bg=COLORS["surface"], fg=COLORS["navy"]).pack()
+    tk.Label(card, text="Fill in the details below to join FindMySeat.",
+             font=(FONT, 10), bg=COLORS["surface"],
+             fg=COLORS["muted"]).pack(pady=(7, 17))
 
-    name_entry = tk.Entry(
-        register_window,
-        font=("Times New Roman", 12),
-        width=35
-    )
-    name_entry.pack(ipady=5)
+    form = tk.Frame(card, bg=COLORS["surface"])
+    form.pack(fill="x", padx=65)
 
-    tk.Label(
-        register_window,
-        text="Email Address",
-        bg="#F3F5F9",
-        font=("Times New Roman", 12)
-    ).pack(pady=(12, 5))
+    def add_field(label_text, show=None):
+        tk.Label(form, text=label_text.upper(), font=(FONT, 9, "bold"),
+                 bg=COLORS["surface"], fg=COLORS["text"]).pack(anchor="w", pady=(9, 5))
+        entry = tk.Entry(form, show=show) if show else tk.Entry(form)
+        style_entry(entry)
+        entry.pack(fill="x", ipady=7)
+        return entry
 
-    email_entry = tk.Entry(
-        register_window,
-        font=("Times New Roman", 12),
-        width=35
-    )
-    email_entry.pack(ipady=5)
+    name_entry = add_field("Full Name")
+    email_entry = add_field("Email Address")
+    password_entry = add_field("Password", show="*")
+    confirm_entry = add_field("Confirm Password", show="*")
 
-    tk.Label(
-        register_window,
-        text="Password",
-        bg="#F3F5F9",
-        font=("Times New Roman", 12)
-    ).pack(pady=(12, 5))
-
-    password_entry = tk.Entry(
-        register_window,
-        font=("Times New Roman", 12),
-        width=35,
-        show="*"
-    )
-    password_entry.pack(ipady=5)
-
-    tk.Label(
-        register_window,
-        text="Confirm Password",
-        bg="#F3F5F9",
-        font=("Times New Roman", 12)
-    ).pack(pady=(12, 5))
-
-    confirm_entry = tk.Entry(
-        register_window,
-        font=("Times New Roman", 12),
-        width=35,
-        show="*"
-    )
-    confirm_entry.pack(ipady=5)
     def register():
         name = name_entry.get().strip()
         email = email_entry.get().strip()
         password = password_entry.get()
         confirm = confirm_entry.get()
-        
 
         if not name or not email or not password or not confirm:
-            messagebox.showwarning(
-                "Missing Information",
-                "Please complete all fields."
-            )
-
+            messagebox.showwarning("Missing Information", "Please complete all fields.",
+                                   parent=register_window)
         elif "@" not in email:
-            messagebox.showwarning(
-                "Invalid Email",
-                "Please enter a valid email address."
-            )
-
+            messagebox.showwarning("Invalid Email", "Please enter a valid email address.",
+                                   parent=register_window)
         elif password != confirm:
-            messagebox.showerror(
-                "Password Error",
-                "Passwords do not match."
-            )
-
+            messagebox.showerror("Password Error", "Passwords do not match.",
+                                 parent=register_window)
         else:
-            success, message = register_user(
-                name, email, password
-            )
-
+            success, message = register_user(name, email, password)
             if success:
-                messagebox.showinfo(
-                    "Registration Successful",
-                    message + "\nPlease log in."
-                )
+                messagebox.showinfo("Registration Successful",
+                                    message + "\nPlease log in.", parent=register_window)
                 register_window.destroy()
                 parent.deiconify()
             else:
-                messagebox.showerror(
-                    "Registration Failed",
-                    message
-                )
-    tk.Button(
-        register_window,
-        text="REGISTER",
-        font=("Times New Roman", 12, "bold"),
-        fg="white",
-        bg="#1E3557",
-        width=25,
-        height=2,
-        command=register
-    ).pack(pady=20)
+                messagebox.showerror("Registration Failed", message,
+                                     parent=register_window)
 
-    tk.Button(
-        register_window,
-        text="BACK TO LOGIN",
-        font=("Times New Roman", 10),
-        command=go_back
-    ).pack()
+    register_button = tk.Button(card, text="CREATE ACCOUNT", width=28, command=register)
+    style_button(register_button)
+    register_button.pack(pady=(18, 7))
 
-    register_window.protocol("WM_DELETE_WINDOW", go_back)
+    back_button = tk.Button(card, text="← Back to login", command=go_back)
+    back_button.configure(font=(FONT, 9), bg=COLORS["surface"],
+                          fg=COLORS["muted"], activebackground=COLORS["surface"],
+                          relief="flat", bd=0, cursor="hand2")
+    back_button.pack()
+    name_entry.focus_set()
+    register_window.bind("<Return>", lambda event: register())

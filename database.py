@@ -59,28 +59,29 @@ def register_user(full_name, email, password):
 
     return True, "Account created successfully!"
 
+
 def verify_login(email, password):
-    connection = sqlite3.connect(DATABASE, timeout=1)
+    connection = sqlite3.connect(DATABASE, timeout=10)
     cursor = connection.cursor()
 
     cursor.execute(
         "SELECT password_hash, salt FROM users WHERE email = ?",
-         (email,)
-         )
+        (email,)
+    )
+
     user = cursor.fetchone()
     connection.close()
 
     if user is None:
         return False
-        stored_hash, salt = user
-        entered_hash = hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode(),
-            salt.encode(),
-            200000
-        ).hex()
 
-        return secrets.compare_digest(stored_hash, entered_hash)
-if __name__ == "__main__":
-    initialize_database()
-    print("FindMySeat database is ready!")
+    stored_hash, salt = user
+
+    entered_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode(),
+        salt.encode(),
+        200000
+    ).hex()
+
+    return secrets.compare_digest(stored_hash, entered_hash)

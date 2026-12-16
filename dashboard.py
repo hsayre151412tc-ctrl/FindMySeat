@@ -1,9 +1,10 @@
 import tkinter as tk
 from tkinter import messagebox
 from ui import COLORS, FONT, style_button
+from reserve import open_reservation
+from database import get_user_id
 
-
-def open_dashboard(parent, full_name):
+def open_dashboard(parent, full_name, user_id):
     dashboard = tk.Toplevel(parent)
     dashboard.title("FindMySeat | Dashboard")
     dashboard.geometry("900x620")

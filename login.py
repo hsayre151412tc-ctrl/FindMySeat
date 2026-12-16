@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import messagebox
 from register import open_register
-from database import verify_login, get_user_name
+from database import verify_login, get_user_name, get_user_id
 from dashboard import open_dashboard
 from ui import COLORS, FONT, style_button, style_entry
 
@@ -60,16 +60,23 @@ def open_login(root):
                                    parent=login_window)
             return
 
-        if verify_login(email, password):
-            full_name = get_user_name(email)
-            messagebox.showinfo("Login Successful", "Welcome to FindMySeat!",
-                                parent=login_window)
-            login_window.destroy()
-            open_dashboard(root, full_name or "Student")
-        else:
-            messagebox.showerror("Login Failed",
-                                 "Invalid email or password. Please try again.",
-                                 parent=login_window)
+if verify_login(email, password):
+    full_name = get_user_name(email)
+    user_id = get_user_id(email)
+
+    messagebox.showinfo(
+        "Login Successful",
+        "Welcome to FindMySeat!",
+        parent=login_window
+    )
+
+    login_window.destroy()
+    open_dashboard(root, full_name or "Student", user_id)
+
+else:
+    messagebox.showerror("Login Failed",
+    "Invalid email or password. Please try again.",
+     parent=login_window)
 
     login_button = tk.Button(card, text="LOG IN", width=28, command=login)
     style_button(login_button)

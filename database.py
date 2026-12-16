@@ -153,6 +153,22 @@ def get_user_name(email):
     finally:
         connection.close()
 
+def get_user_id(email):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT user_id FROM users WHERE email = ?",
+            (email,)
+        )
+
+        user = cursor.fetchone()
+        return user[0] if user else None
+
+    finally:
+        connection.close()
+
 def get_all_seats():
     connection = get_connection()
     cursor = connection.cursor()

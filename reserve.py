@@ -4,7 +4,12 @@ from tkinter import messagebox
 from datetime import date, datetime
 
 from ui import COLORS, FONT, style_button
-from database import get_available_seats, reserve_seat
+from database import (
+    get_available_seats,
+    get_all_seats,
+    reserve_seat
+
+)
 
 
 def open_reservation(parent, user_id):
@@ -86,6 +91,8 @@ def open_reservation(parent, user_id):
         fg=COLORS["muted"]
     ).pack(side="left")
 
+    load_seat_buttons()
+
     # CLASSROOM LAYOUT
     seat_frame = tk.Frame(
         content,
@@ -161,7 +168,6 @@ def open_reservation(parent, user_id):
         selected_seat["number"] = seat_number
 
         selected_label.set(seat_number)
-
         refresh_seats()
 
     # LOAD AVAILABLE SEATS
@@ -188,38 +194,35 @@ def open_reservation(parent, user_id):
 
         try:
             available_seats = get_available_seats(selected_date)
+
             available_ids = {
-                seat[0]: seat for seat in available_seats
+                seat[0] for seat in available_seats
             }
 
-            selected_seat["id"] = None
-            selected_seat["number"] = None
-            selected_label.set("No seat selected")
-
-            for seat_id, seat_number, row_label, column_number in [
-                (seat_id, f"{row}{col}", row, col)
-                for row in ["A", "B", "C", "D", "E"]
-                for col in range(1, 11)
-                for seat_id in [
-                    next(
-                        (
-                            item[0] for item in get_all_seat_data
-                            if item[1] == f"{row}{col}"
-                        ),
-                        None
-                    )
-                ]
-            ]:
-                pass
+            # Clear selection only if the seat is no longer available
+            if selected_seat["id"] not in available_ids:
+                selected_seat["id"] = None
+                selected_seat["number"] = None
+                selected_label.set("No seat selected")
 
             for seat_id, button in seat_buttons.items():
-                if seat_id in available_ids:
+
+                if seat_id == selected_seat["id"]:
+                    button.configure(
+                        state="normal",
+                        bg=COLORS["navy"],
+                        fg="white",
+                        activebackground=COLORS["navy"]
+                    )
+
+                elif seat_id in available_ids:
                     button.configure(
                         state="normal",
                         bg=COLORS["soft_teal"],
                         fg=COLORS["teal"],
                         activebackground=COLORS["teal"]
                     )
+
                 else:
                     button.configure(
                         state="disabled",
@@ -238,11 +241,9 @@ def open_reservation(parent, user_id):
             )
             return False
 
-    # CREATE SEAT BUTTONS
+        # CREATE SEAT BUTTONS
     def load_seat_buttons():
         try:
-            from database import get_all_seats
-
             all_seats = get_all_seats()
 
             for row in ["A", "B", "C", "D", "E"]:
@@ -265,8 +266,10 @@ def open_reservation(parent, user_id):
                     seat_number = f"{row}{col}"
 
                     seat = next(
-                        (item for item in all_seats
-                         if item[1] == seat_number),
+                        (
+                            item for item in all_seats
+                            if item[1] == seat_number
+                        ),
                         None
                     )
 
@@ -285,8 +288,8 @@ def open_reservation(parent, user_id):
                         command=lambda sid=seat_id, sn=seat_number:
                             select_seat(sid, sn)
                     )
-                    button.pack(side="left", padx=3)
 
+                    button.pack(side="left", padx=3)
                     seat_buttons[seat_id] = button
 
             refresh_seats()
@@ -297,7 +300,6 @@ def open_reservation(parent, user_id):
                 f"Unable to load classroom seats:\n{error}",
                 parent=window
             )
-
     # CHECK AVAILABILITY
     check_button = tk.Button(
         date_frame,
@@ -308,13 +310,13 @@ def open_reservation(parent, user_id):
     check_button.pack(side="left", padx=5)
 
     # CONFIRM RESERVATION
-    
+        # CONFIRM RESERVATION
     def confirm_reservation():
         seat_id = selected_seat["id"]
         seat_number = selected_seat["number"]
         selected_date = reservation_date.get().strip()
 
-        if not seat_id:
+        if seat_id is None:
             messagebox.showwarning(
                 "No Seat Selected",
                 "Please select an available seat.",
@@ -327,7 +329,7 @@ def open_reservation(parent, user_id):
         except ValueError:
             messagebox.showwarning(
                 "Invalid Date",
-                "Please enter the date using YYYY-MM-DD.",
+                "Please use YYYY-MM-DD format.",
                 parent=window
             )
             return
@@ -340,35 +342,46 @@ def open_reservation(parent, user_id):
             )
             return
 
-        # Check availability again before saving
-        available_seats = get_available_seats(selected_date)
-
-        if not any(seat[0] == seat_id for seat in available_seats):
-            messagebox.showwarning(
-                "Seat Unavailable",
-                "This seat has already been reserved.",
-                parent=window
-            )
-            refresh_seats()
-            return
-
-        success, message = reserve_seat(
-            user_id,
-            seat_id,
-            selected_date
+        confirm = messagebox.askyesno(
+            "Confirm Reservation",
+            f"Reserve seat {seat_number} on {selected_date}?",
+            parent=window
         )
 
-        if success:
-            messagebox.showinfo(
-                "Reservation Successful",
-                f"Seat {seat_number} reserved successfully!",
-                parent=window
+        if not confirm:
+            return
+
+        try:
+            success, message = reserve_seat(
+                user_id,
+                seat_id,
+                selected_date
             )
-            refresh_seats()
-        else:
+
+            if success:
+                messagebox.showinfo(
+                    "Reservation Successful",
+                    f"Seat {seat_number} has been reserved!",
+                    parent=window
+                )
+
+                selected_seat["id"] = None
+                selected_seat["number"] = None
+                selected_label.set("No seat selected")
+
+                refresh_seats()
+
+            else:
+                messagebox.showwarning(
+                    "Reservation Failed",
+                    message,
+                    parent=window
+                )
+                refresh_seats()
+
+        except Exception as error:
             messagebox.showerror(
-                "Reservation Failed",
-                message,
+                "Database Error",
+                str(error),
                 parent=window
             )
-            refresh_seats()

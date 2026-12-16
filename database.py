@@ -1,4 +1,3 @@
-
 import sqlite3
 import hashlib
 import secrets
@@ -18,57 +17,65 @@ def initialize_database():
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE,
-            password_hash TEXT NOT NULL,
-            salt TEXT NOT NULL
-        )
-    """)
+    try:
+        
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL
+            )
+        """)
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS seats (
-            seat_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            seat_number TEXT NOT NULL UNIQUE,
-            row_label TEXT NOT NULL,
-            column_number INTEGER NOT NULL
-        )
-    """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS seats (
+                seat_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                seat_number TEXT NOT NULL UNIQUE,
+                row_label TEXT NOT NULL,
+                column_number INTEGER NOT NULL
+            )
+        """)
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS reservations (
-            reservation_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            seat_id INTEGER NOT NULL,
-            reservation_date TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'Reserved',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(user_id),
-            FOREIGN KEY (seat_id) REFERENCES seats(seat_id)
-        )
-    """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS reservations (
+                reservation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                seat_id INTEGER NOT NULL,
+                reservation_date TEXT NOT NULL,
+                status TEXT DEFAULT 'Reserved',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
 
-    cursor.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS
-        unique_active_seat_reservation
-        ON reservations (seat_id, reservation_date)
-        WHERE status = 'Reserved'
-    """)
+                FOREIGN KEY (user_id)
+                    REFERENCES users(user_id),
 
-    for row in ["A", "B", "C", "D", "E"]:
-        for col in range(1, 11):
-            seat_number = f"{row}{col}"
+                FOREIGN KEY (seat_id)
+                    REFERENCES seats(seat_id)
+            )
+        """)
 
-            cursor.execute("""
-                INSERT OR IGNORE INTO seats
-                (seat_number, row_label, column_number)
-                VALUES (?, ?, ?)
-            """, (seat_number, row, col))
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            unique_active_seat_reservation
+            ON reservations(seat_id, reservation_date)
+            WHERE status = 'Reserved'
+        """)
 
-    connection.commit()
-    connection.close()
+        for row in ["A", "B", "C", "D", "E"]:
+            for column in range(1, 11):
+                seat_number = f"{row}{column}"
+
+                cursor.execute("""
+                    INSERT OR IGNORE INTO seats
+                    (seat_number, row_label, column_number)
+                    VALUES (?, ?, ?)
+                """, (seat_number, row, column))
+
+        connection.commit()
+
+    finally:
+        connection.close()
 
 def register_user(full_name, email, password):
     connection = get_connection()
@@ -79,8 +86,8 @@ def register_user(full_name, email, password):
 
         password_hash = hashlib.pbkdf2_hmac(
             "sha256",
-            password.encode(),
-            salt.encode(),
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
             200000
         ).hex()
 
@@ -91,6 +98,7 @@ def register_user(full_name, email, password):
         """, (full_name, email, password_hash, salt))
 
         connection.commit()
+
         return True, "Account created successfully!"
 
     except sqlite3.IntegrityError:
@@ -119,8 +127,8 @@ def verify_login(email, password):
 
         entered_hash = hashlib.pbkdf2_hmac(
             "sha256",
-            password.encode(),
-            salt.encode(),
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
             200000
         ).hex()
 
@@ -145,10 +153,7 @@ def get_user_name(email):
 
         user = cursor.fetchone()
 
-        if user:
-            return user[0]
-
-        return None
+        return user[0] if user else None
 
     finally:
         connection.close()
@@ -164,6 +169,7 @@ def get_user_id(email):
         )
 
         user = cursor.fetchone()
+
         return user[0] if user else None
 
     finally:
@@ -175,7 +181,8 @@ def get_all_seats():
 
     try:
         cursor.execute("""
-            SELECT seat_id, seat_number, row_label, column_number
+            SELECT seat_id, seat_number,
+                   row_label, column_number
             FROM seats
             ORDER BY row_label, column_number
         """)
@@ -191,7 +198,9 @@ def get_total_seats():
 
     try:
         cursor.execute("SELECT COUNT(*) FROM seats")
-        return cursor.fetchone()[0]
+        result = cursor.fetchone()
+
+        return result[0]
 
     finally:
         connection.close()
@@ -202,7 +211,8 @@ def get_available_seats(reservation_date):
 
     try:
         cursor.execute("""
-            SELECT seat_id, seat_number, row_label, column_number
+            SELECT seat_id, seat_number,
+                   row_label, column_number
             FROM seats
             WHERE seat_id NOT IN (
                 SELECT seat_id
@@ -230,10 +240,14 @@ def reserve_seat(user_id, seat_id, reservation_date):
         """, (user_id, seat_id, reservation_date))
 
         connection.commit()
-        return True, "Seat reserved successfully!"
+
+        return True, "Reservation created successfully!"
 
     except sqlite3.IntegrityError:
-        return False, "This seat is already reserved or the details are invalid."
+        return False, "This seat is already reserved for that date."
+
+    except sqlite3.Error as error:
+        return False, str(error)
 
     finally:
         connection.close()
@@ -248,12 +262,13 @@ def get_user_reservations(user_id):
                 reservations.reservation_id,
                 seats.seat_number,
                 reservations.reservation_date,
-                reservations.status
+                reservations.status,
+                reservations.created_at
             FROM reservations
-            INNER JOIN seats
+            JOIN seats
                 ON reservations.seat_id = seats.seat_id
             WHERE reservations.user_id = ?
-            ORDER BY reservations.reservation_date
+            ORDER BY reservations.reservation_date DESC
         """, (user_id,))
 
         return cursor.fetchall()
@@ -279,7 +294,7 @@ def cancel_reservation(reservation_id, user_id):
         if cursor.rowcount > 0:
             return True, "Reservation cancelled successfully!"
 
-        return False, "Reservation not found."
+        return False, "Reservation not found or already cancelled."
 
     finally:
         connection.close()

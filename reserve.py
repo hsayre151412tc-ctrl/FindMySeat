@@ -26,7 +26,6 @@ def open_reservation(parent, user_id):
 
     seat_buttons = {}
 
-    # HEADER
     header = tk.Frame(window, bg=COLORS["navy"], height=100)
     header.pack(fill="x")
     header.pack_propagate(False)
@@ -47,7 +46,6 @@ def open_reservation(parent, user_id):
         fg="#B9D4E8"
     ).pack(anchor="w", padx=42)
 
-    # MAIN CONTENT
     content = tk.Frame(window, bg=COLORS["background"])
     content.pack(fill="both", expand=True, padx=35, pady=20)
 
@@ -59,7 +57,6 @@ def open_reservation(parent, user_id):
         fg=COLORS["navy"]
     ).pack(anchor="w")
 
-    # DATE SELECTION
     date_frame = tk.Frame(content, bg=COLORS["background"])
     date_frame.pack(fill="x", pady=12)
 
@@ -93,7 +90,6 @@ def open_reservation(parent, user_id):
 
     load_seat_buttons()
 
-    # CLASSROOM LAYOUT
     seat_frame = tk.Frame(
         content,
         bg=COLORS["surface"],
@@ -113,7 +109,6 @@ def open_reservation(parent, user_id):
     grid = tk.Frame(seat_frame, bg=COLORS["surface"])
     grid.pack()
 
-    # SEAT LEGEND
     legend = tk.Frame(seat_frame, bg=COLORS["surface"])
     legend.pack(pady=10)
 
@@ -141,7 +136,6 @@ def open_reservation(parent, user_id):
         bg=COLORS["surface"]
     ).pack(side="left", padx=10)
 
-    # SELECTED SEAT DISPLAY
     selected_label = tk.StringVar(
         value="No seat selected"
     )
@@ -162,7 +156,6 @@ def open_reservation(parent, user_id):
         fg=COLORS["teal"]
     ).pack(anchor="w")
 
-    # SELECT A SEAT
     def select_seat(seat_id, seat_number):
         selected_seat["id"] = seat_id
         selected_seat["number"] = seat_number
@@ -170,7 +163,6 @@ def open_reservation(parent, user_id):
         selected_label.set(seat_number)
         refresh_seats()
 
-    # LOAD AVAILABLE SEATS
     def refresh_seats():
         selected_date = reservation_date.get().strip()
 
@@ -309,8 +301,7 @@ def open_reservation(parent, user_id):
     style_button(check_button, primary=False)
     check_button.pack(side="left", padx=5)
 
-    # CONFIRM RESERVATION
-        # CONFIRM RESERVATION
+            # CONFIRM RESERVATION
     def confirm_reservation():
         seat_id = selected_seat["id"]
         seat_number = selected_seat["number"]
@@ -329,7 +320,7 @@ def open_reservation(parent, user_id):
         except ValueError:
             messagebox.showwarning(
                 "Invalid Date",
-                "Please use YYYY-MM-DD format.",
+                "Please enter the date using YYYY-MM-DD.",
                 parent=window
             )
             return
@@ -342,16 +333,18 @@ def open_reservation(parent, user_id):
             )
             return
 
-        confirm = messagebox.askyesno(
-            "Confirm Reservation",
-            f"Reserve seat {seat_number} on {selected_date}?",
-            parent=window
-        )
-
-        if not confirm:
-            return
-
         try:
+            available_seats = get_available_seats(selected_date)
+
+            if not any(seat[0] == seat_id for seat in available_seats):
+                messagebox.showwarning(
+                    "Seat Unavailable",
+                    "This seat has already been reserved.",
+                    parent=window
+                )
+                refresh_seats()
+                return
+
             success, message = reserve_seat(
                 user_id,
                 seat_id,
@@ -361,7 +354,7 @@ def open_reservation(parent, user_id):
             if success:
                 messagebox.showinfo(
                     "Reservation Successful",
-                    f"Seat {seat_number} has been reserved!",
+                    f"Seat {seat_number} reserved successfully!",
                     parent=window
                 )
 
@@ -372,7 +365,7 @@ def open_reservation(parent, user_id):
                 refresh_seats()
 
             else:
-                messagebox.showwarning(
+                messagebox.showerror(
                     "Reservation Failed",
                     message,
                     parent=window
@@ -381,7 +374,19 @@ def open_reservation(parent, user_id):
 
         except Exception as error:
             messagebox.showerror(
-                "Database Error",
+                "Reservation Error",
                 str(error),
                 parent=window
             )
+
+    confirm_button = tk.Button(
+        content,
+        text="CONFIRM RESERVATION",
+        width=25,
+        command=confirm_reservation
+    )
+
+    style_button(confirm_button, primary=True)
+    confirm_button.pack(anchor="e", pady=(10, 0))
+
+    load_seat_buttons()

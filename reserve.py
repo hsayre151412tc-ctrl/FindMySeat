@@ -8,7 +8,6 @@ from database import (
     get_available_seats,
     get_all_seats,
     reserve_seat
-
 )
 
 
@@ -88,8 +87,6 @@ def open_reservation(parent, user_id):
         fg=COLORS["muted"]
     ).pack(side="left")
 
-    load_seat_buttons()
-
     seat_frame = tk.Frame(
         content,
         bg=COLORS["surface"],
@@ -136,9 +133,7 @@ def open_reservation(parent, user_id):
         bg=COLORS["surface"]
     ).pack(side="left", padx=10)
 
-    selected_label = tk.StringVar(
-        value="No seat selected"
-    )
+    selected_label = tk.StringVar(value="No seat selected")
 
     tk.Label(
         content,
@@ -156,49 +151,48 @@ def open_reservation(parent, user_id):
         fg=COLORS["teal"]
     ).pack(anchor="w")
 
-    def select_seat(seat_id, seat_number):
-        selected_seat["id"] = seat_id
-        selected_seat["number"] = seat_number
-
-        selected_label.set(seat_number)
-        refresh_seats()
-
-    def refresh_seats():
+    def validate_date():
         selected_date = reservation_date.get().strip()
 
         try:
-            datetime.strptime(selected_date, "%Y-%m-%d")
+            parsed_date = datetime.strptime(
+                selected_date,
+                "%Y-%m-%d"
+            ).date()
         except ValueError:
             messagebox.showwarning(
                 "Invalid Date",
                 "Please enter the date using YYYY-MM-DD.",
                 parent=window
             )
-            return False
+            return None
 
-        if selected_date < date.today().isoformat():
+        if parsed_date < date.today():
             messagebox.showwarning(
                 "Invalid Date",
                 "Past dates cannot be reserved.",
                 parent=window
             )
+            return None
+
+        return selected_date
+
+    def refresh_seats():
+        selected_date = validate_date()
+
+        if selected_date is None:
             return False
 
         try:
             available_seats = get_available_seats(selected_date)
+            available_ids = {seat[0] for seat in available_seats}
 
-            available_ids = {
-                seat[0] for seat in available_seats
-            }
-
-            # Clear selection only if the seat is no longer available
             if selected_seat["id"] not in available_ids:
                 selected_seat["id"] = None
                 selected_seat["number"] = None
                 selected_label.set("No seat selected")
 
             for seat_id, button in seat_buttons.items():
-
                 if seat_id == selected_seat["id"]:
                     button.configure(
                         state="normal",
@@ -206,7 +200,6 @@ def open_reservation(parent, user_id):
                         fg="white",
                         activebackground=COLORS["navy"]
                     )
-
                 elif seat_id in available_ids:
                     button.configure(
                         state="normal",
@@ -214,7 +207,6 @@ def open_reservation(parent, user_id):
                         fg=COLORS["teal"],
                         activebackground=COLORS["teal"]
                     )
-
                 else:
                     button.configure(
                         state="disabled",
@@ -233,7 +225,32 @@ def open_reservation(parent, user_id):
             )
             return False
 
-        # CREATE SEAT BUTTONS
+    def select_seat(seat_id, seat_number):
+        if not refresh_seats():
+            return
+
+        available_ids = {
+            seat[0]
+            for seat in get_available_seats(
+                reservation_date.get().strip()
+            )
+        }
+
+        if seat_id not in available_ids:
+            messagebox.showwarning(
+                "Seat Unavailable",
+                "This seat is already reserved.",
+                parent=window
+            )
+            refresh_seats()
+            return
+
+        selected_seat["id"] = seat_id
+        selected_seat["number"] = seat_number
+        selected_label.set(seat_number)
+
+        refresh_seats()
+
     def load_seat_buttons():
         try:
             all_seats = get_all_seats()
@@ -292,7 +309,7 @@ def open_reservation(parent, user_id):
                 f"Unable to load classroom seats:\n{error}",
                 parent=window
             )
-    # CHECK AVAILABILITY
+
     check_button = tk.Button(
         date_frame,
         text="CHECK",
@@ -301,11 +318,9 @@ def open_reservation(parent, user_id):
     style_button(check_button, primary=False)
     check_button.pack(side="left", padx=5)
 
-            # CONFIRM RESERVATION
     def confirm_reservation():
         seat_id = selected_seat["id"]
         seat_number = selected_seat["number"]
-        selected_date = reservation_date.get().strip()
 
         if seat_id is None:
             messagebox.showwarning(
@@ -315,22 +330,9 @@ def open_reservation(parent, user_id):
             )
             return
 
-        try:
-            datetime.strptime(selected_date, "%Y-%m-%d")
-        except ValueError:
-            messagebox.showwarning(
-                "Invalid Date",
-                "Please enter the date using YYYY-MM-DD.",
-                parent=window
-            )
-            return
+        selected_date = validate_date()
 
-        if selected_date < date.today().isoformat():
-            messagebox.showwarning(
-                "Invalid Date",
-                "Past dates cannot be reserved.",
-                parent=window
-            )
+        if selected_date is None:
             return
 
         try:
@@ -361,7 +363,6 @@ def open_reservation(parent, user_id):
                 selected_seat["id"] = None
                 selected_seat["number"] = None
                 selected_label.set("No seat selected")
-
                 refresh_seats()
 
             else:
@@ -385,7 +386,6 @@ def open_reservation(parent, user_id):
         width=25,
         command=confirm_reservation
     )
-
     style_button(confirm_button, primary=True)
     confirm_button.pack(anchor="e", pady=(10, 0))
 
